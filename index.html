@@ -103,7 +103,7 @@ dialog .fila{margin-top:12px;justify-content:center}
    <div data-si-fondo="foto" class="fila">
     <label class="boton pri" style="flex:1">Elegir foto o video<input type="file" accept="image/*,video/*" data-slot="fondo"></label>
    </div>
-   <p class="nota" data-si-fondo="foto">Arrastrá sobre la vista para encuadrar.</p>
+   <p class="nota" data-si-fondo="foto">Para encuadrar, elegí «Foto» en «Mover con el dedo» y arrastrá sobre la vista.</p>
    <label class="campo" data-si-fondo="foto">Acercar<input type="range" id="r-zoom" min="1" max="2.5" step="0.01"></label>
    <label class="campo" data-si-fondo="foto">Oscurecer para que se lea el texto<input type="range" id="r-oscuro" min="0" max="0.9" step="0.01"></label>
    <div data-si-fondo="vivo" class="campo">Color según el contexto
@@ -136,6 +136,26 @@ dialog .fila{margin-top:12px;justify-content:center}
    <label class="campo" data-para="grande">Texto grande<textarea data-campo="grande"></textarea></label>
    <label class="campo" data-para="grande">Palabra en caligráfica (mordiendo el texto grande)<input type="text" data-campo="acento"></label>
    <label class="campo" data-para="arroba">@ del cliente (en la píldora)<input type="text" data-campo="arroba" placeholder="@cliente"></label>
+  </section>
+
+  <section class="grupo" data-para="grande">
+   <h2>Ajustar el texto</h2>
+   <div class="campo">Mover con el dedo sobre la vista
+    <div class="fila" role="group" aria-label="Qué se mueve con el dedo">
+     <button type="button" data-mover="foto">Foto</button>
+     <button type="button" data-mover="grande">Texto grande</button>
+     <button type="button" data-mover="acento">Caligráfica</button>
+    </div>
+   </div>
+   <label class="campo">Tamaño del texto grande<input type="range" data-rango="gTam" min="0.5" max="1.6" step="0.01"></label>
+   <label class="campo">Interletrado<input type="range" data-rango="track" min="-0.1" max="0.3" step="0.005"></label>
+   <label class="campo">Interlineado<input type="range" data-rango="lh" min="0.7" max="1.6" step="0.01"></label>
+   <label class="campo">Texto grande: subir o bajar<input type="range" data-rango="gy" min="-900" max="350" step="2"></label>
+   <label class="campo">Texto grande: a los costados<input type="range" data-rango="gx" min="-300" max="300" step="2"></label>
+   <label class="campo">Tamaño de la caligráfica<input type="range" data-rango="aTam" min="0.4" max="2.2" step="0.01"></label>
+   <label class="campo">Caligráfica: subir o bajar<input type="range" data-rango="ay" min="-400" max="400" step="2"></label>
+   <label class="campo">Caligráfica: a los costados<input type="range" data-rango="ax" min="-600" max="400" step="2"></label>
+   <button type="button" id="b-reubicar">Volver todo a su lugar</button>
   </section>
 
   <section class="grupo">
@@ -201,7 +221,8 @@ const PL={
 };
 const COLORES=[['marca','Rojo de la marca','#cf1522'],['rb','Rojo y blanco','linear-gradient(135deg,#cf1522 50%,#f3efe7 50%)'],['comp','Complementario','#187870'],['proyecto','Color del proyecto','conic-gradient(#e0a040,#3a7bd5,#2bb673,#e0a040)']];
 const BASE={plantilla:'detras',fondo:'foto',color:'marca',propio:'#2a6b9b',zoom:1,px:0,py:0,oscuro:0.35,grano:true,dur:6,
-  etiqueta:'',fecha:'',chico:'',grande:'',acento:'',arroba:'',flecha:'',nomA:'',nomB:'',logo:true,chibi:false};
+  etiqueta:'',fecha:'',chico:'',grande:'',acento:'',arroba:'',flecha:'',nomA:'',nomB:'',logo:true,chibi:false,mover:'foto',gTam:1,track:0,lh:1.02,gx:0,gy:0,aTam:1,ax:0,ay:0};
+const AJ={gTam:1,track:0,lh:1.02,gx:0,gy:0,aTam:1,ax:0,ay:0};
 let S;
 try{S=Object.assign({},BASE,JSON.parse(localStorage.getItem('historias-v1')||'{}'))}catch(e){S=Object.assign({},BASE)}
 if(!PL[S.plantilla])S.plantilla='detras';
@@ -236,8 +257,9 @@ function cubrir(c,m,x,y,w,h,zoom=1,px=0,py=0){const[iw,ih]=dims(m);if(!iw||!ih)r
  c.drawImage(m,x+(w-dw)/2-px*(dw-w)/2,y+(h-dh)/2-py*(dh-h)/2,dw,dh);return true}
 function letras(c,txt,x,y,track,align){const ch=[...txt],ws=ch.map(k=>c.measureText(k).width),tot=ws.reduce((a,b)=>a+b,0)+track*Math.max(0,ch.length-1);
  let cx=align==='center'?x-tot/2:align==='right'?x-tot:x;c.textAlign='left';ch.forEach((k,i)=>{c.fillText(k,cx,y);cx+=ws[i]+track});return tot}
-function partir(c,txt,max){const out=[];for(const par of String(txt).split('\n')){let l='';for(const w of par.split(/\s+/).filter(Boolean)){const t=l?l+' '+w:w;if(c.measureText(t).width<=max||!l)l=t;else{out.push(l);l=w}}out.push(l)}return out.filter(Boolean)}
-function ajustar(c,txt,fuente,max,base,min,lineas){for(let s=base;s>=min;s-=4){c.font=fuente(s);const L=partir(c,txt,max);if(L.length<=lineas&&L.every(l=>c.measureText(l).width<=max))return{s,L}}c.font=fuente(min);return{s:min,L:partir(c,txt,max)}}
+const ancho=(c,t,tr)=>{if(!tr)return c.measureText(t).width;const ch=[...t];return ch.reduce((a,k)=>a+c.measureText(k).width,0)+tr*Math.max(0,ch.length-1)};
+function partir(c,txt,max,tr=0){const out=[];for(const par of String(txt).split('\n')){let l='';for(const w of par.split(/\s+/).filter(Boolean)){const t=l?l+' '+w:w;if(ancho(c,t,tr)<=max||!l)l=t;else{out.push(l);l=w}}out.push(l)}return out.filter(Boolean)}
+function ajustar(c,txt,fuente,max,base,min,lineas,trEm=0){for(let s=base;s>=min;s-=4){c.font=fuente(s);const tr=trEm*s,L=partir(c,txt,max,tr);if(L.length<=lineas&&L.every(l=>ancho(c,l,tr)<=max))return{s,L,tr}}c.font=fuente(min);const tr=trEm*min;return{s:min,L:partir(c,txt,max,tr),tr}}
 
 /* ---------- fondo vivo: seda lenta y oscura ---------- */
 const FV=document.createElement('canvas');FV.width=90;FV.height=160;const fx=FV.getContext('2d');const fimg=fx.createImageData(90,160);
@@ -257,19 +279,21 @@ function fondoVivo(c,tb){
 /* ---------- capa para el texto grande con la caligráfica mordiendo ---------- */
 const CAPA=document.createElement('canvas');CAPA.width=W;CAPA.height=H;const kx=CAPA.getContext('2d');
 function textoGrande(c,txt,cy,base,alfa,sube,opc={}){
- if(!txt)return 0;const max=opc.max||900,fuente=opc.fuente||(s=>`800 ${s}px ${SANS}`);
- kx.clearRect(0,0,W,H);const{s,L}=ajustar(kx,txt,fuente,max,base,Math.round(base*.45),opc.lineas||2);
- kx.font=fuente(s);kx.fillStyle=CREMA;kx.textAlign='center';kx.textBaseline='alphabetic';
- const lh=s*1.02,y0=cy-(L.length-1)*lh/2+s*.36;L.forEach((l,i)=>kx.fillText(l,W/2,y0+i*lh));
- if(S.acento&&!opc.sinAcento){const ultima=L[L.length-1],der=W/2+kx.measureText(ultima).width/2,yb=y0+(L.length-1)*lh;
-  const sa=Math.round(s*1.15);kx.font=`italic 400 ${sa}px ${CAL}`;const aw=kx.measureText(S.acento).width;
-  let ax=Math.min(der-aw*.35,W-60-aw);const ay=yb+s*.42;
+ if(!txt)return 0;const max=opc.max||900,fuente=opc.fuente||(s=>`800 ${s}px ${SANS}`),b=Math.round(base*S.gTam);
+ kx.clearRect(0,0,W,H);const{s,L,tr}=ajustar(kx,txt,fuente,max,b,Math.round(b*.45),opc.lineas||3,S.track);
+ kx.font=fuente(s);kx.fillStyle=CREMA;kx.textBaseline='alphabetic';
+ const cx=W/2+S.gx,lh=s*S.lh,y0=cy+S.gy-(L.length-1)*lh/2+s*.36;
+ L.forEach((l,i)=>{if(tr)letras(kx,l,cx,y0+i*lh,tr,'center');else{kx.textAlign='center';kx.fillText(l,cx,y0+i*lh)}});
+ kx.textAlign='center';
+ if(S.acento&&!opc.sinAcento){const ultima=L[L.length-1],der=cx+ancho(kx,ultima,tr)/2,yb=y0+(L.length-1)*lh;
+  const sa=Math.round(s*1.15*S.aTam);kx.font=`italic 400 ${sa}px ${CAL}`;const aw=kx.measureText(S.acento).width;
+  let ax=Math.min(der-aw*.35,W-60-aw)+S.ax;const ay=yb+s*.42+S.ay;
   kx.globalCompositeOperation='destination-out';kx.lineJoin='round';kx.lineWidth=Math.max(10,s*.09);kx.strokeText(S.acento,ax,ay);kx.fillText(S.acento,ax,ay);
   kx.globalCompositeOperation='source-over';kx.fillStyle=CREMA;kx.fillText(S.acento,ax,ay)}
  c.save();c.globalAlpha=alfa;c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=30;c.drawImage(CAPA,0,sube);c.restore();return L.length*lh}
 
 function etiqueta(c,txt,y,alfa,align='center',x=W/2){if(!txt)return;c.save();c.globalAlpha=alfa;c.font=`700 30px ${SANS}`;c.fillStyle=ROJOV;c.textBaseline='alphabetic';c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=16;letras(c,txt.toUpperCase(),x,y,7,align);c.restore()}
-function chico(c,txt,y,alfa,sube){if(!txt)return;c.save();c.globalAlpha=alfa;c.font=`600 46px ${SANS}`;c.fillStyle=CREMA;c.textAlign='center';c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=20;c.fillText(txt,W/2,y+sube);c.restore()}
+function chico(c,txt,y,alfa,sube,dx=0){if(!txt)return;c.save();c.globalAlpha=alfa;c.font=`600 46px ${SANS}`;c.fillStyle=CREMA;c.textAlign='center';c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=20;c.fillText(txt,W/2+dx,y+sube);c.restore()}
 function logo(c,y,alfa){if(!S.logo||!LOGO)return;const w=230,h=w*LOGO.height/LOGO.width;c.save();c.globalAlpha=alfa*.95;c.drawImage(LOGO,(W-w)/2,y,w,h);c.restore()}
 function chibi(c,cx,cy,tam,alfa,tb){if(!S.chibi||!CHIBI)return;const w=tam,h=w*CHIBI.height/CHIBI.width,b=Math.sin(tb*2)*6;c.save();c.globalAlpha=alfa;c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=30;c.shadowOffsetY=12;c.drawImage(CHIBI,cx-w/2,cy-h/2+b,w,h);c.restore()}
 const PB=document.createElement('canvas');const pb=PB.getContext('2d');
@@ -320,8 +344,8 @@ function dibujar(t,tb){
   else etiqueta(c,S.etiqueta,300,pe);
   if(conChibi)chibi(c,W/2,P==='saludo'?640:700,P==='saludo'?380:330,pc,tb);
   const yG=P==='saludo'?1220:1265,bG=P==='saludo'?150:156;
-  let yC=yG-40;if(S.grande){const m=ajustar(kx,S.grande,s=>`800 ${s}px ${SANS}`,900,bG,Math.round(bG*.45),2),lh=m.s*1.02;yC=yG-(m.L.length-1)*lh/2+m.s*.36-m.s*.74-38}
-  chico(c,S.chico,yC,pc,(1-pc)*24);
+  let yC=yG+S.gy-40;if(S.grande){const b=Math.round(bG*S.gTam),m=ajustar(kx,S.grande,s=>`800 ${s}px ${SANS}`,900,b,Math.round(b*.45),3,S.track),lh=m.s*S.lh;yC=yG+S.gy-(m.L.length-1)*lh/2+m.s*.36-m.s*.74-38}
+  chico(c,S.chico,yC,pc,(1-pc)*24,S.gx);
   textoGrande(c,S.grande,yG,bG,pg,(1-pg)*40);
   if(PL[P].muestra.includes('arroba')&&S.arroba)pildora(c,S.arroba,W/2,1460,pl);
   logo(c,1548,pl);
@@ -340,8 +364,9 @@ function bucle(now){const tb=(now-T0)/1000;let t;
 function aviso(m){const a=$('#aviso');a.textContent=m;a.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.hidden=true,3500)}
 function pintarTipos(){$('#tipos').innerHTML=Object.entries(PL).map(([k,p])=>`<button type="button" data-pl="${k}" aria-pressed="${k===S.plantilla}">${p.nombre}</button>`).join('')}
 function aplicarPlantilla(k,conTextos){S.plantilla=k;const p=PL[k];
- if(conTextos){for(const f of['etiqueta','chico','grande','flecha','nomA','nomB'])S[f]=p[f]||'';S.acento='';S.fecha='';S.logo=p.logo;S.chibi=p.chibi;S.fondo=p.fondo;if(p.color)S.color=p.color;else if(S.color==='rb')S.color='marca';}
+ if(conTextos){for(const f of['etiqueta','chico','grande','flecha','nomA','nomB'])S[f]=p[f]||'';S.acento='';S.fecha='';S.logo=p.logo;S.chibi=p.chibi;S.fondo=p.fondo;Object.assign(S,AJ);S.mover=p.fondo==='foto'?'foto':'grande';if(p.color)S.color=p.color;else if(S.color==='rb')S.color='marca';}
  refrescar()}
+function sincRangos(){$$('[data-rango]').forEach(el=>{if(document.activeElement!==el)el.value=S[el.dataset.rango]})}
 function refrescar(){const p=PL[S.plantilla];
  $$('#tipos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pl===S.plantilla));
  $$('[data-para]').forEach(el=>el.hidden=!p.muestra.includes(el.dataset.para));
@@ -350,6 +375,7 @@ function refrescar(){const p=PL[S.plantilla];
  $$('[data-campo]').forEach(el=>{if(document.activeElement!==el)el.value=S[el.dataset.campo]||''});
  $('[data-campo=fecha]').placeholder=hoyTxt();
  $$('[data-chk]').forEach(el=>el.checked=!!S[el.dataset.chk]);
+ sincRangos();$$('[data-mover]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mover===S.mover));
  $('#r-zoom').value=S.zoom;$('#r-oscuro').value=S.oscuro;$('#r-dur').value=S.dur;$('#t-dur').textContent=S.dur+' s';
  $$('#colores button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.color===S.color));
  $('#l-propio').hidden=$('#b-motivo').hidden=S.color!=='proyecto';$('#c-propio').value=S.propio;
@@ -359,9 +385,12 @@ $('#colores').innerHTML=COLORES.map(([k,n,bg])=>`<button type="button" class="co
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.pl){aplicarPlantilla(b.dataset.pl,true);tAnimIni=performance.now()}
  else if(b.dataset.fondo){S.fondo=b.dataset.fondo;refrescar()}
- else if(b.dataset.color){S.color=b.dataset.color;refrescar()}});
+ else if(b.dataset.color){S.color=b.dataset.color;refrescar()}
+ else if(b.dataset.mover){S.mover=b.dataset.mover;if(S.mover==='foto'&&!(S.fondo==='foto'&&media.fondo))aviso('Para mover la foto, primero elegí una.');refrescar()}});
 $$('[data-campo]').forEach(el=>el.addEventListener('input',()=>{S[el.dataset.campo]=el.value;guardar()}));
 $$('[data-chk]').forEach(el=>el.addEventListener('change',()=>{S[el.dataset.chk]=el.checked;guardar()}));
+$$('[data-rango]').forEach(el=>el.addEventListener('input',()=>{S[el.dataset.rango]=+el.value;guardar()}));
+$('#b-reubicar').addEventListener('click',()=>{Object.assign(S,AJ);refrescar()});
 $('#r-zoom').addEventListener('input',e=>{S.zoom=+e.target.value;guardar()});
 $('#r-oscuro').addEventListener('input',e=>{S.oscuro=+e.target.value;guardar()});
 $('#r-dur').addEventListener('input',e=>{S.dur=+e.target.value;$('#t-dur').textContent=S.dur+' s';guardar()});
@@ -380,10 +409,12 @@ function cargarArchivo(f,slot){const viejo=media[slot];const url=URL.createObjec
   v.onerror=()=>aviso('No pude abrir ese video.')}
  else{const i=new Image();i.onload=()=>{media[slot]=i;if(slot==='fondo'){S.fondo='foto';S.px=S.py=0;refrescar()}};i.onerror=()=>aviso('No pude abrir esa imagen.');i.src=url}
  if(viejo&&viejo.src&&viejo.src.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(viejo.src),2000)}
-/* encuadre arrastrando sobre la vista */
-(()=>{const m=$('#marco');let ini=null;
- m.addEventListener('pointerdown',e=>{if(S.fondo!=='foto'||!media.fondo)return;ini={x:e.clientX,y:e.clientY,px:S.px,py:S.py};m.setPointerCapture(e.pointerId)});
- m.addEventListener('pointermove',e=>{if(!ini)return;const r=m.getBoundingClientRect();S.px=Math.max(-1,Math.min(1,ini.px-(e.clientX-ini.x)/r.width*2));S.py=Math.max(-1,Math.min(1,ini.py-(e.clientY-ini.y)/r.height*2))});
+/* arrastrar sobre la vista: la foto, el texto grande o la caligráfica */
+(()=>{const m=$('#marco');let ini=null;const lim=v=>Math.max(-1,Math.min(1,v));
+ m.addEventListener('pointerdown',e=>{if(S.mover==='foto'&&!(S.fondo==='foto'&&media.fondo))return;ini={x:e.clientX,y:e.clientY,v:{px:S.px,py:S.py,gx:S.gx,gy:S.gy,ax:S.ax,ay:S.ay}};m.setPointerCapture(e.pointerId)});
+ m.addEventListener('pointermove',e=>{if(!ini)return;const r=m.getBoundingClientRect(),dx=e.clientX-ini.x,dy=e.clientY-ini.y;
+  if(S.mover==='foto'){S.px=lim(ini.v.px-dx/r.width*2);S.py=lim(ini.v.py-dy/r.height*2)}
+  else{const kx2=dx/r.width*W,ky=dy/r.height*H;if(S.mover==='grande'){S.gx=ini.v.gx+kx2;S.gy=ini.v.gy+ky}else{S.ax=ini.v.ax+kx2;S.ay=ini.v.ay+ky}sincRangos()}});
  const fin=()=>{if(ini){ini=null;guardar()}};m.addEventListener('pointerup',fin);m.addEventListener('pointercancel',fin)})();
 $('#f-cal').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();await usarFuente(buf);await guardarFuente(buf);aviso('Tempting cargada y guardada en este dispositivo.')}catch(er){aviso('No pude usar ese archivo de letra.')}e.target.value=''});
 $('#b-cal-x').addEventListener('click',async()=>{CAL='"InstrumentX", Georgia, serif';calCargada=false;try{await guardarFuente(null)}catch(e){}pintarCal()});
