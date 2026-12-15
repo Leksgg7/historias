@@ -103,7 +103,7 @@ dialog .fila{margin-top:12px;justify-content:center}
    <div data-si-fondo="foto" class="fila">
     <label class="boton pri" style="flex:1">Elegir foto o video<input type="file" accept="image/*,video/*" data-slot="fondo"></label>
    </div>
-   <p class="nota" data-si-fondo="foto">Para encuadrar, elegí «Foto» en «Mover con el dedo» y arrastrá sobre la vista.</p>
+   <p class="nota" data-si-fondo="foto">Arrastrá sobre la vista para encuadrar. Si estabas moviendo el texto, volvé a «Foto» en «Mover con el dedo».</p>
    <label class="campo" data-si-fondo="foto">Acercar<input type="range" id="r-zoom" min="1" max="2.5" step="0.01"></label>
    <label class="campo" data-si-fondo="foto">Oscurecer para que se lea el texto<input type="range" id="r-oscuro" min="0" max="0.9" step="0.01"></label>
    <div data-si-fondo="vivo" class="campo">Color según el contexto
@@ -206,9 +206,11 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 /* ---------- plantillas ---------- */
 const hoyTxt=()=>{const d=new Date();return d.toLocaleDateString('es-AR',{weekday:'long'})+' '+d.getDate()};
 const PL={
+ foto:{nombre:'Tu foto',fondo:'foto',etiqueta:'',chico:'',logo:true,chibi:false,oscuro:0.15,
+       muestra:['fondo','chico','arroba']},
  post:{nombre:'Post nuevo',fondo:'vivo',etiqueta:'NUEVO EN EL PERFIL',flecha:'Tocá el link para verlo',logo:true,chibi:false,
        muestra:['fondo','post','arroba'],sticker:['Acá va el sticker de link',83.2,88.2]},
- detras:{nombre:'El detrás',fondo:'foto',etiqueta:'DETRÁS DE · OKTOBERFEST',chico:'así llegó',grande:'crudo',logo:true,chibi:false,
+ detras:{nombre:'El detrás',fondo:'foto',oscuro:0.35,etiqueta:'DETRÁS DE · OKTOBERFEST',chico:'así llegó',grande:'crudo',logo:true,chibi:false,
        muestra:['fondo','chico','grande','arroba']},
  hoy:{nombre:'Hoy',fondo:'vivo',etiqueta:'HOY',chico:'hoy no hay post,',grande:'hay edición',logo:true,chibi:false,
        muestra:['fondo','hoy','chico','grande']},
@@ -216,16 +218,16 @@ const PL={
        muestra:['fondo','encuesta','grande'],sticker:['Acá va la encuesta de Instagram',66.5,77.5]},
  saludo:{nombre:'Fiestas',fondo:'vivo',color:'rb',etiqueta:'24 DE DICIEMBRE',chico:'gracias por este año',grande:'Felices fiestas',logo:true,chibi:true,
        muestra:['fondo','chico','grande']},
- libre:{nombre:'Libre',fondo:'foto',etiqueta:'',chico:'',grande:'',logo:true,chibi:false,
+ libre:{nombre:'Libre',fondo:'foto',oscuro:0.35,etiqueta:'',chico:'',grande:'',logo:true,chibi:false,
        muestra:['fondo','chico','grande','arroba']}
 };
 const COLORES=[['marca','Rojo de la marca','#cf1522'],['rb','Rojo y blanco','linear-gradient(135deg,#cf1522 50%,#f3efe7 50%)'],['comp','Complementario','#187870'],['proyecto','Color del proyecto','conic-gradient(#e0a040,#3a7bd5,#2bb673,#e0a040)']];
-const BASE={plantilla:'detras',fondo:'foto',color:'marca',propio:'#2a6b9b',zoom:1,px:0,py:0,oscuro:0.35,grano:true,dur:6,
+const BASE={plantilla:'foto',fondo:'foto',color:'marca',propio:'#2a6b9b',zoom:1,px:0,py:0,oscuro:0.35,grano:true,dur:6,
   etiqueta:'',fecha:'',chico:'',grande:'',acento:'',arroba:'',flecha:'',nomA:'',nomB:'',logo:true,chibi:false,mover:'foto',gTam:1,track:0,lh:1.02,gx:0,gy:0,aTam:1,ax:0,ay:0};
 const AJ={gTam:1,track:0,lh:1.02,gx:0,gy:0,aTam:1,ax:0,ay:0};
 let S;
 try{S=Object.assign({},BASE,JSON.parse(localStorage.getItem('historias-v1')||'{}'))}catch(e){S=Object.assign({},BASE)}
-if(!PL[S.plantilla])S.plantilla='detras';
+if(!PL[S.plantilla])S.plantilla='foto';
 const guardar=()=>{try{localStorage.setItem('historias-v1',JSON.stringify(S))}catch(e){}};
 const media={fondo:null,post:null,a:null,b:null};
 
@@ -306,7 +308,7 @@ function pildora(c,txt,cx,cy,alfa,izq){if(!txt)return;txt=txt.startsWith('@')?tx
  c.fillStyle=CREMA;c.textAlign='center';c.textBaseline='middle';c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=8;c.fillText(txt,cx,cy+2);c.restore()}
 function oscurecer(c){if(S.oscuro<=0)return;const g=c.createLinearGradient(0,0,0,H);const o=S.oscuro;
  g.addColorStop(0,`rgba(0,0,0,${o*.85})`);g.addColorStop(.2,`rgba(0,0,0,${o*.25})`);g.addColorStop(.45,`rgba(0,0,0,${o*.2})`);g.addColorStop(.72,`rgba(0,0,0,${Math.min(.92,o*1.25)})`);g.addColorStop(1,`rgba(0,0,0,${Math.min(.95,o*1.5)})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
-function grano(c,tb){if(!S.grano||!granoPat)return;c.save();c.globalAlpha=.16;c.globalCompositeOperation='overlay';const o=Math.floor(tb*12)%8;c.translate(o*17,o*29);c.fillStyle=granoPat;c.fillRect(-200,-200,W+400,H+400);c.restore()}
+function grano(c,tb,suave){if(!S.grano||!granoPat)return;c.save();c.globalAlpha=suave?.08:.16;c.globalCompositeOperation='overlay';const o=Math.floor(tb*12)%8;c.translate(o*17,o*29);c.fillStyle=granoPat;c.fillRect(-200,-200,W+400,H+400);c.restore()}
 function tarjeta(c,m,x,y,w,h,r,zoom=1){c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=50;c.shadowOffsetY=24;redondo(c,x,y,w,h,r);c.fillStyle='#171513';c.fill();c.restore();
  c.save();redondo(c,x,y,w,h,r);c.clip();if(!cubrir(c,m,x,y,w,h,zoom)){c.fillStyle='#221f1b';c.fillRect(x,y,w,h);c.font=`600 34px ${SANS}`;c.fillStyle='#8c8479';c.textAlign='center';c.textBaseline='middle';c.fillText('Elegí una imagen',x+w/2,y+h/2)}c.restore();
  c.save();redondo(c,x+1,y+1,w-2,h-2,r);c.lineWidth=2;c.strokeStyle='rgba(243,239,231,.16)';c.stroke();c.restore()}
@@ -320,7 +322,13 @@ function dibujar(t,tb){
  else if(usaFoto){c.fillStyle='#0e0d0c';c.fillRect(0,0,W,H);c.font=`600 40px ${SANS}`;c.fillStyle='#8c8479';c.textAlign='center';c.fillText('Elegí una foto o un video',W/2,H/2)}
  else fondoVivo(c,tb);
  const pe=prog(t,.1,.6),pc=prog(t,.3,.7),pg=prog(t,.45,.9),pl=prog(t,.9,.7);
- if(P==='post'){
+ if(P==='foto'){
+  if(S.etiqueta)etiqueta(c,S.etiqueta,300,pe);
+  if(S.chico){c.save();c.globalAlpha=pc;c.font=`600 40px ${SANS}`;c.fillStyle=CREMA;c.textAlign='center';c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=18;
+   const L=partir(c,S.chico,860);L.forEach((l,i)=>c.fillText(l,W/2,1500-(L.length-1-i)*52+(1-pc)*14));c.restore()}
+  if(S.arroba)pildora(c,S.arroba,W/2,S.chico?1380:1480,pl);
+  if(S.logo&&LOGO){const w=170,h=w*LOGO.height/LOGO.width;c.save();c.globalAlpha=pl*.8;c.drawImage(LOGO,(W-w)/2,1570,w,h);c.restore()}
+ }else if(P==='post'){
   etiqueta(c,S.etiqueta,300,pe);
   const m=media.post,[iw,ih]=dims(m);let w=660,h=m&&iw?Math.min(1060,Math.max(825,w*ih/iw)):1000;if(h>1060){h=1060}
   const x=(W-w)/2,y=360+(1-pc)*40;c.save();c.globalAlpha=pc;c.translate(W/2,y+h/2);c.scale(.94+.06*pc,.94+.06*pc);c.translate(-W/2,-(y+h/2));tarjeta(c,m,x,y,w,h,36);
@@ -350,7 +358,7 @@ function dibujar(t,tb){
   if(PL[P].muestra.includes('arroba')&&S.arroba)pildora(c,S.arroba,W/2,1460,pl);
   logo(c,1548,pl);
  }
- grano(c,tb);
+ grano(c,tb,usaFoto&&!!media.fondo);
 }
 
 /* ---------- bucle ---------- */
@@ -364,7 +372,7 @@ function bucle(now){const tb=(now-T0)/1000;let t;
 function aviso(m){const a=$('#aviso');a.textContent=m;a.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.hidden=true,3500)}
 function pintarTipos(){$('#tipos').innerHTML=Object.entries(PL).map(([k,p])=>`<button type="button" data-pl="${k}" aria-pressed="${k===S.plantilla}">${p.nombre}</button>`).join('')}
 function aplicarPlantilla(k,conTextos){S.plantilla=k;const p=PL[k];
- if(conTextos){for(const f of['etiqueta','chico','grande','flecha','nomA','nomB'])S[f]=p[f]||'';S.acento='';S.fecha='';S.logo=p.logo;S.chibi=p.chibi;S.fondo=p.fondo;Object.assign(S,AJ);S.mover=p.fondo==='foto'?'foto':'grande';if(p.color)S.color=p.color;else if(S.color==='rb')S.color='marca';}
+ if(conTextos){for(const f of['etiqueta','chico','grande','flecha','nomA','nomB'])S[f]=p[f]||'';S.acento='';S.fecha='';S.logo=p.logo;S.chibi=p.chibi;S.fondo=p.fondo;Object.assign(S,AJ);S.mover=p.fondo==='foto'?'foto':'grande';if(p.oscuro!==undefined)S.oscuro=p.oscuro;if(p.color)S.color=p.color;else if(S.color==='rb')S.color='marca';}
  refrescar()}
 function sincRangos(){$$('[data-rango]').forEach(el=>{if(document.activeElement!==el)el.value=S[el.dataset.rango]})}
 function refrescar(){const p=PL[S.plantilla];
